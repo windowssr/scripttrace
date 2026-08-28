@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "scripttrace"
-version = "0.1.0"
+version = "0.1.1"
 description = "Local screenplay labeling: upload Markdown/Word, side-by-side edit with change traces, export JSON."
 readme = "README.md"
 license = { text = "MIT" }
@@ -31,7 +31,9 @@ dev = ["pytest>=8"]
 scripttrace = "scripttrace.cli:main"
 
 [project.urls]
-Homepage = "https://github.com/example/scripttrace"
+Homepage = "https://github.com/windowssr/scripttrace"
+Repository = "https://github.com/windowssr/scripttrace"
+Issues = "https://github.com/windowssr/scripttrace/issues"
 
 [tool.setuptools.packages.find]
 where = ["src"]

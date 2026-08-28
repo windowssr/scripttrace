@@ -40,7 +40,7 @@ def attachment_headers(filename: str, fallback: str) -> dict[str, str]:
     }
 
 
-app = FastAPI(title="scripttrace", version="0.1.0")
+app = FastAPI(title="scripttrace", version="0.1.1")
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 
 
