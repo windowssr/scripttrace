@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>scripttrace 剧本对照标注</title>
+  <link rel="stylesheet" href="/static/styles.css?v=11" />
+</head>
+<body>
+  <div class="app" id="app">
+    <aside class="sidebar" id="sidebar">
+      <button type="button" id="btnSidebar" class="sidebar-toggle" title="折叠项目栏" aria-expanded="true" aria-controls="sidebarBody">‹</button>
+      <div class="sidebar-body" id="sidebarBody">
+        <div class="brand">
+          <strong>scripttrace</strong>
+          <span>原文只读，右侧改稿</span>
+        </div>
+
+        <section class="import">
+          <h2>导入</h2>
+          <label class="drop" id="dropZone">
+            <input type="file" id="fileInput" accept=".md,.markdown,.txt,.docx,.fountain" hidden />
+            <span class="drop-icon" aria-hidden="true">↑</span>
+            <span id="dropLabel">拖入或点击上传</span>
+            <span class="drop-formats">.md · .txt · .docx</span>
+          </label>
+          <p class="hint" id="uploadHint"></p>
+        </section>
+
+        <section class="projects">
+          <h2>项目</h2>
+          <ul id="projectList" class="list"></ul>
+        </section>
+      </div>
+    </aside>
+
+    <div class="workspace" id="workspace">
+      <header class="workspace-bar" id="editorBar">
+        <button type="button" id="btnSidebarBar" class="icon-btn" title="折叠或展开项目栏">☰</button>
+        <div class="title-wrap">
+          <input id="titleInput" type="text" aria-label="项目名称" placeholder="从左侧导入或选择一个剧本" disabled />
+          <span id="fileMeta"></span>
+        </div>
+        <nav class="actions" id="editorActions" hidden>
+          <span id="saveState" class="status">已保存</span>
+          <button type="button" id="btnSave" class="primary" title="Ctrl+S">保存</button>
+          <button type="button" id="btnPreview" class="btn">预览 / 导出</button>
+        </nav>
+      </header>
+
+      <div class="panes" id="panes" hidden>
+        <div class="pane-heads">
+          <div class="head-num">行</div>
+          <h3 class="head-orig">原剧本<span class="lock">只读 · 红为删除</span></h3>
+          <h3 class="head-rev">修改后<span class="lock">点这里改台词 · 绿为新增</span></h3>
+          <h3 class="head-note">批注 / 打分<span class="lock">说明为什么改</span></h3>
+        </div>
+        <div class="toolbar" id="editorToolbar">
+          <input id="searchInput" type="search" placeholder="搜索台词、角色…" autocomplete="off" />
+          <div class="seg" role="group" aria-label="按是否修改筛选">
+            <button type="button" class="seg-btn on" data-filter="all">全部</button>
+            <button type="button" class="seg-btn" data-filter="changed">已修改</button>
+            <button type="button" class="seg-btn" data-filter="unchanged">未修改</button>
+          </div>
+          <label class="check"><input type="checkbox" id="onlyAnnotated" /> 只看已批注</label>
+          <span id="changeCount" class="count"></span>
+          <button type="button" id="btnPrevChange" class="ghost">上一条</button>
+          <button type="button" id="btnNextChange" class="ghost">下一条</button>
+        </div>
+        <div class="pane-body" id="paneBody"></div>
+      </div>
+
+      <div class="empty" id="emptyState">
+        <div class="empty-art" aria-hidden="true">
+          <div class="sheet"></div>
+          <div class="sheet sheet-rev"></div>
+        </div>
+        <p>导入剧本，开始对照改稿</p>
+        <p class="sub">左边永远是原文。改台词请点右边。</p>
+        <div class="empty-actions">
+          <button type="button" id="btnEmptyImport" class="primary">导入剧本</button>
+          <button type="button" id="btnEmptySidebar" class="ghost">展开项目栏</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="exportModal" hidden>
+    <div class="modal-card">
+      <header class="modal-head">
+        <strong>数据预览与导出</strong>
+        <button type="button" id="btnClosePreview" class="ghost">关闭</button>
+      </header>
+      <div class="stats" id="previewStats"></div>
+      <div class="tabs" id="previewTabs">
+        <button type="button" class="tab on" data-kind="full">现有 JSON</button>
+        <button type="button" class="tab" data-kind="trace">修改轨迹</button>
+        <button type="button" class="tab" data-kind="sft">SFT JSONL</button>
+      </div>
+      <p class="preview-hint" id="previewHint"></p>
+      <pre class="preview-body" id="previewBody"></pre>
+      <footer class="modal-foot">
+        <a id="btnDownload" class="btn primary" href="#">下载当前格式</a>
+      </footer>
+    </div>
+  </div>
+
+  <script src="/static/app.js?v=11"></script>
+</body>
+</html>
