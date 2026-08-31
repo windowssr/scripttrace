@@ -1,12 +1,12 @@
 # scripttrace
 
-[English](README.md) | [中文](README.zh-CN.md)
+[English](https://github.com/windowssr/scripttrace/blob/master/README.md) | [中文](https://github.com/windowssr/scripttrace/blob/master/README.zh-CN.md)
 
 本地剧本对照标注工具。把 Markdown / 纯文本 / Word 剧本导入后，左边看原文、右边改台词，删除划红、新增划绿；每句可写「为什么要改」并打 1–5 分，再导出 JSON 或 SFT 训练数据。
 
 全程跑在你自己的电脑上，**不上传云端、不连业务数据库**。数据默认写在用户目录 `~/.scripttrace/projects/`。
 
-作者：yundong Wu · 安装包：[PyPI](https://pypi.org/project/scripttrace/) · 源码：[GitHub](https://github.com/windowssr/scripttrace)
+作者：yundong Wu、李振诚 · 安装包：[PyPI](https://pypi.org/project/scripttrace/) · 源码：[GitHub](https://github.com/windowssr/scripttrace)
 
 需要 **Python 3.10+** 和现代浏览器（Chrome / Edge / Firefox）。
 
@@ -205,4 +205,4 @@ twine upload dist/*
 
 ## 许可证
 
-[MIT](LICENSE) © yundong Wu
+[MIT](LICENSE) © yundong Wu、李振诚

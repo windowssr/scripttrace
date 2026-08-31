@@ -1,12 +1,12 @@
 # scripttrace
 
-[English](README.md) | [中文](README.zh-CN.md)
+[English](https://github.com/windowssr/scripttrace/blob/master/README.md) | [中文](https://github.com/windowssr/scripttrace/blob/master/README.zh-CN.md)
 
 Local screenplay labeling tool. Import Markdown, plain text, or Word; keep the original on the left and rewrite lines on the right. Deletions are marked red, insertions green. Each line can take a “why this change” note and a 1–5 score. Export full JSON or SFT training data.
 
 Everything runs on your machine. **Nothing is uploaded to the cloud.** Projects are stored under `~/.scripttrace/projects/` by default.
 
-Author: yundong Wu · Package: [PyPI](https://pypi.org/project/scripttrace/) · Source: [GitHub](https://github.com/windowssr/scripttrace)
+Author: yundong Wu, Zhencheng Li (李振诚) · Package: [PyPI](https://pypi.org/project/scripttrace/) · Source: [GitHub](https://github.com/windowssr/scripttrace)
 
 Requires **Python 3.10+** and a modern browser (Chrome / Edge / Firefox). The app UI is currently Chinese.
 
@@ -205,4 +205,4 @@ twine upload dist/*
 
 ## License
 
-[MIT](LICENSE) © yundong Wu
+[MIT](LICENSE) © yundong Wu, Zhencheng Li (李振诚)
