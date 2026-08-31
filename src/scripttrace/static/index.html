@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>scripttrace 剧本对照标注</title>
-  <link rel="stylesheet" href="/static/styles.css?v=11" />
+  <link rel="stylesheet" href="/static/styles.css?v=14" />
 </head>
 <body>
   <div class="app" id="app">
@@ -64,6 +64,8 @@
           </div>
           <label class="check"><input type="checkbox" id="onlyAnnotated" /> 只看已批注</label>
           <span id="changeCount" class="count"></span>
+          <button type="button" id="btnUndo" class="ghost" title="Ctrl+Z" disabled>撤销</button>
+          <button type="button" id="btnRedo" class="ghost" title="Ctrl+Y" disabled>重做</button>
           <button type="button" id="btnPrevChange" class="ghost">上一条</button>
           <button type="button" id="btnNextChange" class="ghost">下一条</button>
         </div>
@@ -105,6 +107,6 @@
     </div>
   </div>
 
-  <script src="/static/app.js?v=11"></script>
+  <script src="/static/app.js?v=14"></script>
 </body>
 </html>

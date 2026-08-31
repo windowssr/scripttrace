@@ -30,6 +30,33 @@ def test_parse_speaker_and_dialogue():
     assert dialogues[1]["speaker"] == "苏晚"
 
 
+def test_parse_cn_slugline_and_parenthetical_speaker():
+    text = "第1集\n1-1 谢氏影视发布厅 内 日\n孟若曦（哽咽）：各位，我不想闹大。\n"
+    blocks = parse_screenplay(text)
+    kinds = [b["kind"] for b in blocks]
+    assert kinds == ["episode", "scene", "dialogue"]
+    assert blocks[1]["scene"] == "1-1"
+    assert blocks[2]["speaker"] == "孟若曦（哽咽）"
+    assert blocks[2]["original"].startswith("各位")
+
+
+def test_html_docx_extracts_pre(tmp_path: Path):
+    from scripttrace.parse import load_text
+
+    html = (
+        "<html><body><pre>第1集\n1-1 客厅 内 日\n"
+        "温知夏（急）：不是我发的。</pre></body></html>"
+    )
+    path = tmp_path / "fake.docx"
+    path.write_text(html, encoding="utf-8")
+    text = load_text(path)
+    assert "不是我发的" in text
+    kinds = [b["kind"] for b in parse_screenplay(text)]
+    assert "episode" in kinds
+    assert "scene" in kinds
+    assert "dialogue" in kinds
+
+
 def test_diff_replace():
     ops = iter_ops("此事我已知晓", "我知道了")
     tags = [o["op"] for o in ops]

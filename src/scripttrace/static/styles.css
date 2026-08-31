@@ -16,6 +16,9 @@
   --hl-edge: #1849a9;
   --ok: #16794c;
   --warn: #b45309;
+  --episode: #f3e6c4;
+  --episode-block: #f8eed4;
+  --episode-ink: #8a5410;
   --ui: ui-sans-serif, "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
   --script: "Source Han Serif SC", "Noto Serif SC", "Songti SC", "SimSun", serif;
   --shadow: 0 1px 0 rgba(28, 25, 23, 0.04), 0 8px 24px rgba(28, 25, 23, 0.05);
@@ -332,6 +335,10 @@ button:hover, .btn:hover { border-color: #a8a29a; }
 button.ghost {
   background: transparent;
 }
+button:disabled, .btn[aria-disabled="true"] {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
 button.primary {
   background: var(--accent);
   border-color: var(--accent);
@@ -526,6 +533,30 @@ button.primary:hover {
 }
 .pair.kind-dialogue .block-rev .rev {
   font-size: 17px;
+}
+.pair.kind-episode {
+  background: var(--episode);
+}
+.pair.kind-episode .line-no {
+  background: #9a6b24;
+  color: #fff;
+  font-weight: 650;
+}
+.pair.kind-episode .block-orig,
+.pair.kind-episode .block-rev {
+  background: var(--episode-block);
+}
+.pair.kind-episode .tag {
+  color: var(--episode-ink);
+  font-weight: 650;
+}
+.pair.kind-episode.active {
+  background: #ead7a4;
+  box-shadow: inset 3px 0 0 #9a6b24;
+}
+.pair.kind-episode.active.changed {
+  background: #ead7a4;
+  box-shadow: inset 3px 0 0 #9a6b24;
 }
 
 .empty {

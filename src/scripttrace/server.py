@@ -84,6 +84,8 @@ async def create_project(file: UploadFile = File(...)) -> JSONResponse:
         data = get_store().create_from_file(tmp_path, name)
     except ValueError as exc:
         raise HTTPException(400, str(exc)) from exc
+    except Exception as exc:
+        raise HTTPException(400, f"导入失败：{exc}") from exc
     finally:
         tmp_path.unlink(missing_ok=True)
     return JSONResponse(data)

@@ -29,6 +29,13 @@ let activeBlockId = null;
 let renamingId = null;
 let renderGen = 0;
 let editingEl = null;
+let imeComposing = false;
+
+const UNDO_LIMIT = 200;
+const COALESCE_MS = 800;
+let undoStack = [];
+let redoStack = [];
+let historyLock = false;
 
 function setSaveState(text) {
   saveState.textContent = text;
@@ -92,6 +99,7 @@ async function showEditor(data) {
   renamingId = null;
   activeBlockId = null;
   editingEl = null;
+  resetHistory();
   showWorkspace(true);
   titleInput.value = data.title || "";
   const src = data.source || {};
@@ -240,6 +248,7 @@ async function deleteProject(id, title) {
     project = null;
     renderGen += 1;
     paneBody.innerHTML = "";
+    resetHistory();
     showWorkspace(false);
   }
   loadProjects();
@@ -338,6 +347,118 @@ function isAnnotated(block) {
   return Boolean(String(block.note || "").trim() || block.score);
 }
 
+function resetHistory() {
+  undoStack = [];
+  redoStack = [];
+  historyLock = false;
+  updateUndoButtons();
+}
+
+function updateUndoButtons() {
+  const undoBtn = $("btnUndo");
+  const redoBtn = $("btnRedo");
+  if (undoBtn) undoBtn.disabled = !project || undoStack.length === 0;
+  if (redoBtn) redoBtn.disabled = !project || redoStack.length === 0;
+}
+
+function recordChange({ field, blockId, before, after }) {
+  if (historyLock || !project) return;
+  if (before === after) return;
+  const now = Date.now();
+  const last = undoStack[undoStack.length - 1];
+  if (
+    last &&
+    last.field === field &&
+    last.blockId === blockId &&
+    now - last.at < COALESCE_MS
+  ) {
+    last.after = after;
+    last.at = now;
+    redoStack = [];
+    updateUndoButtons();
+    return;
+  }
+  undoStack.push({ field, blockId: blockId || null, before, after, at: now });
+  if (undoStack.length > UNDO_LIMIT) undoStack.shift();
+  redoStack = [];
+  updateUndoButtons();
+}
+
+function pairEl(blockId) {
+  return paneBody.querySelector(`[data-id="${CSS.escape(blockId)}"].pair`);
+}
+
+function applyChange(entry, toBefore) {
+  if (!project || !entry) return;
+  historyLock = true;
+  try {
+    const value = toBefore ? entry.before : entry.after;
+    if (entry.field === "title") {
+      project.title = value;
+      titleInput.value = value || "";
+      return;
+    }
+    const block = project.blocks.find((b) => b.id === entry.blockId);
+    if (!block) return;
+    block[entry.field] = value;
+    const pair = pairEl(entry.blockId);
+    if (!pair) return;
+    if (entry.field === "revised") {
+      const rev = pair.querySelector(".rev");
+      if (rev) {
+        highlightBlock(block.id);
+        if (editingEl && editingEl !== rev) setEditable(editingEl, false);
+        setEditable(rev, true);
+        editingEl = rev;
+        refreshBlock(block.id, rev).then(() => {
+          rev.focus();
+          restoreCaret(rev, String(value || "").length);
+        });
+      }
+    } else if (entry.field === "note") {
+      const ta = pair.querySelector("textarea");
+      if (ta) ta.value = value || "";
+      pair.querySelector(".annotate")?.classList.toggle("has-note", isAnnotated(block));
+      pair.classList.toggle("annotated", isAnnotated(block));
+    } else if (entry.field === "score") {
+      const stars = pair.querySelectorAll(".star");
+      const n = value;
+      stars.forEach((el, i) => el.classList.toggle("on", n != null && i < n));
+      pair.querySelector(".annotate")?.classList.toggle("has-note", isAnnotated(block));
+      pair.classList.toggle("annotated", isAnnotated(block));
+    }
+  } finally {
+    historyLock = false;
+    applyPairFilter();
+    setSaveState("未保存");
+    scheduleSave();
+    updateUndoButtons();
+  }
+}
+
+function undo() {
+  if (!project || !undoStack.length) return;
+  const entry = undoStack.pop();
+  redoStack.push(entry);
+  applyChange(entry, true);
+}
+
+function redo() {
+  if (!project || !redoStack.length) return;
+  const entry = redoStack.pop();
+  undoStack.push(entry);
+  applyChange(entry, false);
+}
+
+function shouldHandleHistory(target) {
+  if (!project) return false;
+  if (!target) return true;
+  if (target.id === "searchInput") return false;
+  if (target.classList && target.classList.contains("name-input")) return false;
+  if ($("exportModal") && !$("exportModal").hidden) return false;
+  return true;
+}
+
 function makeAnnotate(block) {
   if (block.note == null) block.note = "";
   if (block.score == null) block.score = null;
@@ -365,6 +486,7 @@ function makeAnnotate(block) {
       e.stopPropagation();
       highlightBlock(block.id);
       const next = block.score === n ? null : n;
+      recordChange({ field: "score", blockId: block.id, before: block.score, after: next });
       block.score = next;
       [...stars.children].forEach((el, i) => el.classList.toggle("on", next != null && i < next));
       wrap.classList.toggle("has-note", isAnnotated(block));
@@ -380,6 +502,7 @@ function makeAnnotate(block) {
   ta.placeholder = "为什么要改？例如：太文言 / 情绪直给 / 不像这个人说话";
   ta.value = block.note || "";
   ta.addEventListener("input", () => {
+    recordChange({ field: "note", blockId: block.id, before: block.note || "", after: ta.value });
     block.note = ta.value;
     wrap.classList.toggle("has-note", isAnnotated(block));
     wrap.closest(".pair")?.classList.toggle("annotated", isAnnotated(block));
@@ -429,7 +552,15 @@ function makePair(block, ops, index) {
   rev.dataset.id = block.id;
   rev.setAttribute("role", "textbox");
   fillText(rev, ops, "right");
-  rev.addEventListener("input", () => onEdit(block.id, rev));
+  rev.addEventListener("compositionstart", () => {
+    imeComposing = true;
+    clearTimeout(saveTimer);
+  });
+  rev.addEventListener("compositionend", () => {
+    imeComposing = false;
+    requestAnimationFrame(() => onEdit(block.id, rev));
+  });
+  rev.addEventListener("input", (e) => onEdit(block.id, rev, e));
   rev.addEventListener("focus", () => highlightBlock(block.id));
   right.append(rightTag, rev);
 
@@ -481,20 +612,30 @@ function highlightBlock(id) {
   activeBlockId = id;
 }
 
-function onEdit(id, el) {
+function onEdit(id, el, e) {
+  if (!project) return;
+  if (imeComposing || (e && (e.isComposing || e.inputType === "insertCompositionText"))) {
+    return;
+  }
   const block = project.blocks.find((b) => b.id === id);
   if (!block) return;
   highlightBlock(id);
-  block.revised = el.innerText.replace(/\u00a0/g, " ");
+  const next = el.innerText.replace(/\u00a0/g, " ");
+  recordChange({ field: "revised", blockId: id, before: block.revised, after: next });
+  block.revised = next;
   const pair = el.closest(".pair");
   if (pair) pair.classList.toggle("changed", block.original !== block.revised);
   setSaveState("未保存");
   clearTimeout(saveTimer);
-  saveTimer = setTimeout(() => refreshBlock(id, el), 280);
+  saveTimer = setTimeout(() => {
+    if (imeComposing) return;
+    refreshBlock(id, el);
+  }, 280);
   scheduleSave();
 }
 
 async function refreshBlock(id, el) {
+  if (imeComposing) return;
   const block = project.blocks.find((b) => b.id === id);
   if (!block) return;
   const ops = await fetchOps(block.original, block.revised);
@@ -860,6 +1001,9 @@ paneBody.addEventListener(
 
 paneBody.addEventListener("beforeinput", (e) => {
   if (e.target.closest(".orig")) e.preventDefault();
+  if (e.inputType === "historyUndo" || e.inputType === "historyRedo") {
+    e.preventDefault();
+  }
 });
 paneBody.addEventListener("paste", (e) => {
   if (e.target.closest(".orig")) e.preventDefault();
@@ -895,6 +1039,10 @@ on("sidebar", "click", () => {
 });
 on("btnSave", "click", saveNow);
 titleInput.addEventListener("input", () => {
+  if (project) {
+    recordChange({ field: "title", before: project.title || "", after: titleInput.value });
+    project.title = titleInput.value;
+  }
   setSaveState("未保存");
   scheduleSave();
 });
@@ -909,6 +1057,8 @@ on(document.querySelector(".seg"), "click", (e) => {
 });
 on("btnPrevChange", "click", () => gotoChanged(-1));
 on("btnNextChange", "click", () => gotoChanged(1));
+on("btnUndo", "click", undo);
+on("btnRedo", "click", redo);
 on("btnPreview", "click", openPreview);
 on("btnClosePreview", "click", closePreview);
 on("exportModal", "click", (e) => {
@@ -933,9 +1083,23 @@ on("btnDownload", "click", async (e) => {
 });
 
 document.addEventListener("keydown", (e) => {
+  if (e.isComposing || imeComposing) return;
   if (e.key === "Escape" && !$("exportModal").hidden) {
     e.preventDefault();
     closePreview();
+    return;
+  }
+  const key = (e.key || "").toLowerCase();
+  const mod = e.ctrlKey || e.metaKey;
+  if (mod && key === "z" && !e.altKey && shouldHandleHistory(e.target)) {
+    e.preventDefault();
+    if (e.shiftKey) redo();
+    else undo();
+    return;
+  }
+  if (mod && key === "y" && !e.shiftKey && shouldHandleHistory(e.target)) {
+    e.preventDefault();
+    redo();
     return;
   }
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
@@ -950,7 +1114,7 @@ document.addEventListener("keydown", (e) => {
     e.preventDefault();
     gotoChanged(-1);
   }
-});
+}, true);
 window.addEventListener("beforeunload", (e) => {
   if (!isDirty()) return;
   e.preventDefault();
@@ -969,3 +1133,4 @@ bindDropTarget($("workspace"));
 
 initSidebar();
 loadProjects();
+updateUndoButtons();
