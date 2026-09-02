@@ -1,3 +1,3 @@
 """Local screenplay labeling with side-by-side change traces."""
 
-__version__ = "0.1.1"
+__version__ = "0.1.3"

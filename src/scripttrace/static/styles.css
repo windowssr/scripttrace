@@ -362,14 +362,18 @@ button.primary:hover {
 .status.busy { color: var(--accent); background: #eff6ff; }
 
 .panes {
+  --cols: 44px 1fr 1fr;
   flex: 1;
   min-height: 0;
   display: flex;
   flex-direction: column;
 }
+.panes.notes-on {
+  --cols: 44px 1fr 1fr minmax(240px, 0.72fr);
+}
 .pane-heads {
   display: grid;
-  grid-template-columns: 44px 1fr 1fr minmax(240px, 0.72fr);
+  grid-template-columns: var(--cols);
   flex-shrink: 0;
   border-bottom: 1px solid var(--line);
 }
@@ -475,9 +479,18 @@ button.primary:hover {
 }
 .pair {
   display: grid;
-  grid-template-columns: 44px 1fr 1fr minmax(240px, 0.72fr);
+  grid-template-columns: var(--cols);
   align-items: stretch;
   border-bottom: 1px solid var(--line);
+}
+.panes:not(.notes-on) .head-note,
+.panes:not(.notes-on) .annotate {
+  display: none;
+}
+#btnNotes.on {
+  background: #fff4e5;
+  border-color: #f0d9b5;
+  color: #9a3412;
 }
 .pair.is-hidden { display: none; }
 .line-no {
@@ -557,6 +570,43 @@ button.primary:hover {
 .pair.kind-episode.active.changed {
   background: #ead7a4;
   box-shadow: inset 3px 0 0 #9a6b24;
+}
+.pair.ep-tone-0 { --ep-bar: #b45309; --ep-wash: #f8f1e3; --ep-line: #e4d2ae; }
+.pair.ep-tone-1 { --ep-bar: #3d6b8a; --ep-wash: #eef3f6; --ep-line: #c5d4de; }
+.pair.ep-tone-2 { --ep-bar: #5c6b3d; --ep-wash: #f2f4ea; --ep-line: #cdd4b8; }
+.pair.ep-tone-3 { --ep-bar: #8b4d5c; --ep-wash: #f6eef0; --ep-line: #ddc4cb; }
+.pair.ep-start {
+  margin-top: 12px;
+  border-top: 1px solid var(--ep-line, var(--line));
+}
+.pair.ep-start:first-child { margin-top: 0; }
+.pair.ep-end {
+  margin-bottom: 10px;
+  border-bottom: 2px solid var(--ep-line, var(--line));
+}
+.pair.ep-tone-0:not(.kind-episode):not(.changed):not(.active),
+.pair.ep-tone-1:not(.kind-episode):not(.changed):not(.active),
+.pair.ep-tone-2:not(.kind-episode):not(.changed):not(.active),
+.pair.ep-tone-3:not(.kind-episode):not(.changed):not(.active) {
+  background: var(--ep-wash);
+}
+.pair.ep-tone-0:not(.kind-episode),
+.pair.ep-tone-1:not(.kind-episode),
+.pair.ep-tone-2:not(.kind-episode),
+.pair.ep-tone-3:not(.kind-episode) {
+  box-shadow: inset 5px 0 0 var(--ep-bar);
+}
+.pair.active:not(.kind-episode):not(.changed) {
+  box-shadow: inset 5px 0 0 var(--ep-bar, var(--hl-edge));
+}
+.panes:not(.notes-on) .pair.annotated .line-no::after {
+  content: "";
+  display: block;
+  width: 6px;
+  height: 6px;
+  margin: 5px auto 0;
+  border-radius: 50%;
+  background: #c2410c;
 }
 
 .empty {

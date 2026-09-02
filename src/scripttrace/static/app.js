@@ -13,6 +13,7 @@ const emptyState = $("emptyState");
 const btnSidebar = $("btnSidebar");
 
 const SIDEBAR_KEY = "scripttrace.sidebarCollapsed";
+const NOTES_KEY = "scripttrace.notesOpen";
 const CHUNK = 48;
 const KIND_LABEL = {
   dialogue: "对白",
@@ -92,6 +93,69 @@ function initSidebar() {
     collapsed = false;
   }
   applySidebar(collapsed);
+}
+
+function isNotesOpen() {
+  return $("panes").classList.contains("notes-on");
+}
+
+function applyNotes(open) {
+  $("panes").classList.toggle("notes-on", open);
+  const btn = $("btnNotes");
+  if (btn) {
+    btn.classList.toggle("on", open);
+    btn.textContent = open ? "收起批注" : "批注";
+    btn.title = open ? "隐藏批注栏，行高随台词伸缩" : "显示批注 / 打分栏";
+  }
+  try {
+    localStorage.setItem(NOTES_KEY, open ? "1" : "0");
+  } catch {
+    /* ignore */
+  }
+}
+
+function toggleNotes() {
+  applyNotes(!isNotesOpen());
+}
+
+function initNotes() {
+  let open = false;
+  try {
+    open = localStorage.getItem(NOTES_KEY) === "1";
+  } catch {
+    open = false;
+  }
+  applyNotes(open);
+}
+
+function episodeTone(ep) {
+  const n = parseInt(ep, 10);
+  if (Number.isFinite(n) && n > 0) return (n - 1) % 4;
+  if (!ep) return 0;
+  let h = 0;
+  for (const ch of String(ep)) h = (h + ch.charCodeAt(0)) % 4;
+  return h;
+}
+
+function markEpisodeBands() {
+  const pairs = [...paneBody.querySelectorAll(".pair")];
+  for (const el of pairs) {
+    el.classList.remove("ep-start", "ep-end", "ep-tone-0", "ep-tone-1", "ep-tone-2", "ep-tone-3");
+  }
+  const visible = pairs.filter((el) => !el.classList.contains("is-hidden"));
+  let prev = null;
+  for (const el of visible) {
+    const ep = el.dataset.episode || "";
+    el.classList.add(`ep-tone-${episodeTone(ep)}`);
+    if (!prev || prev.dataset.episode !== ep) el.classList.add("ep-start");
+    prev = el;
+  }
+  for (let i = 0; i < visible.length; i += 1) {
+    const next = visible[i + 1];
+    if (!next || next.dataset.episode !== visible[i].dataset.episode) {
+      visible[i].classList.add("ep-end");
+    }
+  }
 }
 
 async function showEditor(data) {
@@ -520,6 +584,7 @@ function makePair(block, ops, index) {
   pair.className = `pair kind-${block.kind}`;
   pair.dataset.id = block.id;
   pair.dataset.line = String(index + 1);
+  pair.dataset.episode = block.episode || "";
   if (block.original !== block.revised) pair.classList.add("changed");
   if (isAnnotated(block)) pair.classList.add("annotated");
   const tag = blockTag(block);
@@ -600,6 +665,7 @@ async function renderPanes() {
     await new Promise((r) => requestAnimationFrame(r));
   }
   if (activeBlockId) highlightBlock(activeBlockId);
+  markEpisodeBands();
 }
 
 function highlightBlock(id) {
@@ -776,6 +842,7 @@ function applyPairFilter() {
   }
   const total = paneBody.children.length;
   $("changeCount").textContent = `显示 ${shown}/${total} · 已改 ${changed} · 未改 ${total - changed} · 批注 ${annotated}`;
+  markEpisodeBands();
 }
 
 function gotoChanged(dir) {
@@ -1049,6 +1116,7 @@ titleInput.addEventListener("input", () => {
 titleInput.addEventListener("change", () => saveNow());
 on("searchInput", "input", applyPairFilter);
 on("onlyAnnotated", "change", applyPairFilter);
+on("btnNotes", "click", toggleNotes);
 on(document.querySelector(".seg"), "click", (e) => {
   const btn = e.target.closest(".seg-btn");
   if (!btn) return;
@@ -1132,5 +1200,6 @@ bindDropTarget($("emptyState"));
 bindDropTarget($("workspace"));
 
 initSidebar();
+initNotes();
 loadProjects();
 updateUndoButtons();
